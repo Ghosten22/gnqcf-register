@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GNQCF Qualifications Register</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    // Simple storage using localStorage (works on GitHub Pages)
+    const storage = {
+      get: (key) => {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : null;
+      },
+      set: (key, value) => {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+    };
+
+    // Initialize data
+    let qualifications = storage.get('qualifications') || [];
+    let searchKeyword = '';
+    let filters = {
+      provider: 'all',
+      qualification: 'all',
+      level: 'all',
+      sector: 'all',
+      verificationStatus: 'all'
+    };
+
+    const providers = ['T.A. Marryshow Community College', 'Grenada National College', 'St. George\'s University', 'OECS Institute', 'New Life Organisation'];
+    const qualificationTypes = ['Certificate', 'Diploma', 'Degree'];
+    const levels = ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6', 'Level 7', 'Level 8'];
+    const sectors = ['Hospitality', 'Education', 'Healthcare', 'Agriculture', 'Technology', 'Business', 'Arts', 'Engineering'];
+    const verificationStatuses = ['verified', 'pending', 'rejected', 'unverified'];
+
+    function getVerificationBadge(status) {
+      const badges = {
+        verified: { color: 'bg-green-100 text-green-800 border-green-300', icon: '✓', label: 'Verified' },
+        pending: { color: 'bg-yellow-100 text-yellow-800 border-yellow-300', icon: '⏳', label: 'Pending Review' },
+        rejected: { color: 'bg-red-100 text-red-800 border-red-300', icon: '✗', label: 'Rejected' },
+        unverified: { color: 'bg-gray-100 text-gray-800 border-gray-300', icon: '⚠', label: 'Unverified' }
+      };
+      return badges[status] || badges.unverified;
+    }
+
+    function filterQualifications() {
+      return qualifications.filter(qual => {
+        const matchesKeyword = !searchKeyword || 
+          qual.title.toLowerCase().includes(searchKeyword.toLowerCase()) ||
+          qual.provider.toLowerCase().includes(searchKeyword.toLowerCase()) ||
+          (qual.description || '').toLowerCase().includes(searchKeyword.toLowerCase());
+
+        const matchesProvider = filters.provider === 'all' || qual.provider === filters.provider;
+        const matchesQual = filters.qualification === 'all' || qual.type === filters.qualification;
+        const matchesLevel = filters.level === 'all' || qual.level === filters.level;
+        const matchesSector = filters.sector === 'all' || qual.sector === filters.sector;
+        const matchesVerification = filters.verificationStatus === 'all' || (qual.verificationStatus || 'unverified') === filters.verificationStatus;
+
+        return matchesKeyword && matchesProvider && matchesQual && matchesLevel && matchesSector && matchesVerification;
+      });
+    }
+
+    function loadDemoData() {
+      qualifications = [
+        { id: 1, title: 'Advanced Diploma in Hospitality Management', provider: 'T.A. Marryshow Community College', type: 'Diploma', level: 'Level 5', sector: 'Hospitality', country: 'Grenada', description: 'Comprehensive program covering hotel operations, tourism management, event planning, and customer service excellence.', verificationStatus: 'verified', verificationDate: '2024-12-15' },
+        { id: 2, title: 'Certificate in Early Childhood Education', provider: 'Grenada National College', type: 'Certificate', level: 'Level 3', sector: 'Education', country: 'Grenada', description: 'Foundation qualification for early childhood educators focusing on child development, curriculum planning, and classroom management.', verificationStatus: 'pending' },
+        { id: 3, title: 'Bachelor of Science in Nursing', provider: 'St. George\'s University', type: 'Degree', level: 'Level 6', sector: 'Healthcare', country: 'Grenada', description: 'Professional nursing degree program with clinical practice, patient care, and healthcare administration components.', verificationStatus: 'verified', verificationDate: '2025-01-10' },
+        { id: 4, title: 'Diploma in Information Technology', provider: 'T.A. Marryshow Community College', type: 'Diploma', level: 'Level 4', sector: 'Technology', country: 'Grenada', description: 'Technical program covering programming, database management, networking, and web development fundamentals.', verificationStatus: 'rejected', verificationDate: '2024-11-20', verificationNotes: 'Curriculum does not meet current GNQCF Level 4 standards.' },
+        { id: 5, title: 'Certificate in Agricultural Science', provider: 'OECS Institute', type: 'Certificate', level: 'Level 2', sector: 'Agriculture', country: 'OECS', description: 'Entry-level qualification in modern farming techniques, crop management, and sustainable agriculture practices.' }
+      ];
+      storage.set('qualifications', qualifications);
+      render();
+      showNotification('Demo data loaded!');
+    }
+
+    function showNotification(message) {
+      const notif = document.createElement('div');
+      notif.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+      notif.textContent = message;
+      document.body.appendChild(notif);
+      setTimeout(() => notif.remove(), 3000);
+    }
+
+    function clearFilters() {
+      filters = {
+        provider: 'all',
+        qualification: 'all',
+        level: 'all',
+        sector: 'all',
+        verificationStatus: 'all'
+      };
+      searchKeyword = '';
+      render();
+    }
+
+    function render() {
+      const filtered = filterQualifications();
+      
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <!-- Legal Disclaimer Banner -->
+        <div class="bg-yellow-50 border-b-2 border-yellow-400 py-3 px-4">
+          <div class="max-w-7xl mx-auto flex items-start space-x-3">
+            <span class="text-2xl">⚠️</span>
+            <div class="flex-1">
+              <p class="text-sm font-semibold text-yellow-900">IMPORTANT DISCLAIMER: Content Verification Required</p>
+              <p class="text-xs text-yellow-800 mt-1">
+                All qualifications listed are subject to verification. Always verify directly with GNAB (Grenada National Accreditation Board) 
+                or the respective institution before making educational or employment decisions.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Header -->
+        <header class="bg-white shadow-sm">
+          <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center space-x-3">
+              <div class="w-12 h-12 bg-blue-600 rounded flex items-center justify-center text-white font-bold text-2xl">📚</div>
+              <div>
+                <div class="text-xl font-bold text-gray-800">GNAB</div>
+                <div class="text-xs text-gray-600">Grenada National Accreditation Board</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Hero -->
+        <div class="bg-gradient-to-r from-teal-700 to-teal-500 text-white py-16 px-4">
+          <div class="max-w-7xl mx-auto">
+            <h1 class="text-4xl md:text-5xl font-bold mb-2">GNQCF</h1>
+            <p class="text-xl">Grenada National Qualifications Framework Register</p>
+          </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="max-w-7xl mx-auto px-4 py-8">
+          <!-- Search Section -->
+          <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            ${qualifications.length === 0 ? `
+              <div class="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 class="text-lg font-semibold text-blue-900 mb-2">👋 Welcome to GNQCF Register!</h3>
+                <p class="text-blue-800 mb-3">No data found. Load demo data to see the system in action.</p>
+                <button onclick="loadDemoData()" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium">
+                  📚 Load Demo Data
+                </button>
+              </div>
+            ` : ''}
+            
+            <p class="text-gray-700 mb-6">
+              Search for accredited qualifications registered under the Grenada National Qualifications Framework.
+            </p>
+
+            <div class="space-y-4">
+              <!-- Desktop Filters -->
+              <div class="hidden md:grid md:grid-cols-5 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Institution/Provider</label>
+                  <select id="filterProvider" class="w-full px-3 py-2 border border-gray-300 rounded" onchange="filters.provider = this.value; render();">
+                    <option value="all">All Providers</option>
+                    ${providers.map(p => `<option value="${p}" ${filters.provider === p ? 'selected' : ''}>${p}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Qualification</label>
+                  <select id="filterQual" class="w-full px-3 py-2 border border-gray-300 rounded" onchange="filters.qualification = this.value; render();">
+                    <option value="all">All Qualifications</option>
+                    ${qualificationTypes.map(t => `<option value="${t}" ${filters.qualification === t ? 'selected' : ''}>${t}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">GNQCF Level</label>
+                  <select id="filterLevel" class="w-full px-3 py-2 border border-gray-300 rounded" onchange="filters.level = this.value; render();">
+                    <option value="all">All Levels</option>
+                    ${levels.map(l => `<option value="${l}" ${filters.level === l ? 'selected' : ''}>${l}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Sector</label>
+                  <select id="filterSector" class="w-full px-3 py-2 border border-gray-300 rounded" onchange="filters.sector = this.value; render();">
+                    <option value="all">All Sectors</option>
+                    ${sectors.map(s => `<option value="${s}" ${filters.sector === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                  <select id="filterStatus" class="w-full px-3 py-2 border border-gray-300 rounded" onchange="filters.verificationStatus = this.value; render();">
+                    <option value="all">All Status</option>
+                    <option value="verified" ${filters.verificationStatus === 'verified' ? 'selected' : ''}>✓ Verified Only</option>
+                    <option value="pending" ${filters.verificationStatus === 'pending' ? 'selected' : ''}>⏳ Pending</option>
+                    <option value="rejected" ${filters.verificationStatus === 'rejected' ? 'selected' : ''}>✗ Rejected</option>
+                    <option value="unverified" ${filters.verificationStatus === 'unverified' ? 'selected' : ''}>⚠ Unverified</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Search Bar -->
+              <div class="flex gap-2">
+                <div class="flex-1 relative">
+                  <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search by keywords..."
+                    class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded"
+                    value="${searchKeyword}"
+                    onkeyup="searchKeyword = this.value; render();"
+                  />
+                  <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                  </svg>
+                </div>
+                <button onclick="render()" class="px-6 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 font-medium">Search</button>
+                <button onclick="clearFilters()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Results -->
+          <div class="bg-white rounded-lg shadow-md p-6">
+            ${filtered.length === 0 ? `
+              <div class="text-center py-12">
+                <svg class="mx-auto mb-3 text-gray-300" width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.35-4.35"></path>
+                </svg>
+                <p class="text-lg font-medium text-gray-500">No qualifications found.</p>
+                <p class="text-sm mt-2 text-gray-400">Please adjust your search or filters.</p>
+                <button onclick="clearFilters()" class="mt-4 px-6 py-2 bg-orange-500 text-white rounded hover:bg-orange-600">Clear Filters</button>
+              </div>
+            ` : `
+              <div class="mb-4 text-sm text-gray-600">
+                Showing ${filtered.length} qualification${filtered.length !== 1 ? 's' : ''}
+              </div>
+              <div class="space-y-4">
+                ${filtered.map(qual => {
+                  const badge = getVerificationBadge(qual.verificationStatus || 'unverified');
+                  return `
+                    <div class="border border-gray-200 rounded-lg p-5 hover:shadow-md transition-shadow">
+                      <div class="flex items-start justify-between mb-2">
+                        <h3 class="text-lg font-semibold text-teal-700">${qual.title}</h3>
+                        <span class="ml-3 px-3 py-1 text-xs font-semibold rounded border ${badge.color} whitespace-nowrap">
+                          ${badge.icon} ${badge.label}
+                        </span>
+                      </div>
+                      <div class="text-sm text-gray-600 space-y-1">
+                        <p><span class="font-medium">Provider:</span> ${qual.provider}</p>
+                        <p><span class="font-medium">Type:</span> ${qual.type}</p>
+                        <p><span class="font-medium">Level:</span> ${qual.level}</p>
+                        <p><span class="font-medium">Sector:</span> ${qual.sector}</p>
+                        ${qual.verificationDate ? `<p><span class="font-medium">Verified on:</span> ${new Date(qual.verificationDate).toLocaleDateString()}</p>` : ''}
+                        ${qual.verificationStatus === 'rejected' && qual.verificationNotes ? `
+                          <p class="text-red-600 text-xs mt-2">
+                            <span class="font-medium">Rejection reason:</span> ${qual.verificationNotes}
+                          </p>
+                        ` : ''}
+                        ${qual.verificationStatus === 'unverified' ? `
+                          <p class="text-yellow-700 text-xs mt-2 bg-yellow-50 p-2 rounded border border-yellow-200">
+                            ⚠️ This qualification has not been verified by GNAB. Please verify directly with the provider.
+                          </p>
+                        ` : ''}
+                        <p class="mt-2 text-gray-700">${qual.description || ''}</p>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
